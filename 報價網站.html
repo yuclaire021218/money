@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YCID.studio — 報價單</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --gold: #D4A843;
+      --gold-light: #F5C96A;
+      --gold-glow: rgba(212, 168, 67, 0.15);
+      --ink: #0C0D0F;
+      --ink-soft: #1C1E24;
+      --ink-muted: #3A3D47;
+      --panel-bg: #111318;
+      --panel-border: #232630;
+      --page-bg: #F5F3EE;
+      --card-bg: #FFFFFF;
+      --border: #E4E1D8;
+      --label: #8A8780;
+      --field-bg: #F7F5F0;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans TC', 'Syne', sans-serif;
+      background: var(--page-bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 48px 24px 80px;
+    }
+
+    /* ─── PAGE HEADER ─── */
+    .page-header {
+      max-width: 1120px;
+      margin: 0 auto 40px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+    }
+
+    .page-header-left h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--label);
+      margin-bottom: 6px;
+    }
+
+    .studio-name-input {
+      font-family: 'Syne', sans-serif !important;
+      font-size: 32px !important;
+      font-weight: 800 !important;
+      color: var(--ink) !important;
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      outline: none !important;
+      width: 340px;
+      letter-spacing: -0.5px;
+    }
+
+    .page-header-right {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--label);
+      text-align: right;
+      line-height: 1.8;
+    }
+
+    /* ─── LAYOUT ─── */
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ─── SECTION LABEL ─── */
+    .section-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--label);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ─── CARDS ─── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    /* ─── FIELDS ─── */
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--field-bg);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: 'Noto Sans TC', sans-serif;
+      color: var(--ink);
+      outline: none;
+      appearance: none;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    select {
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238A8780' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 14px;
+      padding-right: 36px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--gold);
+      background: #fff;
+      box-shadow: 0 0 0 3px var(--gold-glow);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.7;
+    }
+
+    .field-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--label);
+      margin-bottom: 6px;
+    }
+
+    /* ─── ITEM ROW ─── */
+    .item-row {
+      background: #FAFAF8;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 12px;
+      animation: fadeSlide 0.25s ease-out;
+      position: relative;
+    }
+
+    .item-row::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 40%;
+      background: var(--gold);
+      border-radius: 0 3px 3px 0;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .item-row:hover::before { opacity: 1; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .row-grid {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr;
+      gap: 14px;
+    }
+
+    .row-footer {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .subtotal-display {
+      font-size: 12px;
+      color: var(--label);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .subtotal-val {
+      font-weight: 500;
+      color: var(--gold);
+      font-size: 14px;
+    }
+
+    /* ─── BUTTONS ─── */
+    .btn-delete {
+      background: transparent;
+      color: #C04040;
+      border: 1px solid #EDCECE;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-delete:hover { background: #FFF0F0; border-color: #C04040; }
+
+    .btn-add {
+      width: 100%;
+      padding: 14px;
+      border: 1.5px dashed var(--border);
+      background: transparent;
+      border-radius: var(--radius-md);
+      color: var(--label);
+      font-weight: 600;
+      font-size: 13px;
+      font-family: 'Syne', sans-serif;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-add:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: var(--gold-glow);
+    }
+
+    .btn-add-icon {
+      width: 22px; height: 22px;
+      background: var(--gold-glow);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      line-height: 1;
+      color: var(--gold);
+      transition: background 0.2s;
+    }
+
+    .btn-add:hover .btn-add-icon { background: var(--gold); color: #fff; }
+
+    /* ─── RIGHT PANEL ─── */
+    .summary-panel {
+      position: sticky;
+      top: 40px;
+      background: var(--panel-bg);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      color: #fff;
+    }
+
+    .panel-eyebrow {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #5A5E6A;
+      margin-bottom: 8px;
+    }
+
+    .total-display {
+      font-family: 'DM Mono', monospace;
+      font-size: 48px;
+      font-weight: 500;
+      color: var(--gold-light);
+      line-height: 1;
+      margin-bottom: 8px;
+      letter-spacing: -1px;
+    }
+
+    .total-currency-label {
+      font-size: 11px;
+      color: #5A5E6A;
+      font-family: 'Syne', sans-serif;
+      letter-spacing: 0.1em;
+      margin-bottom: 32px;
+    }
+
+    .panel-divider {
+      height: 1px;
+      background: var(--panel-border);
+      margin: 24px 0;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: #5A5E6A;
+    }
+
+    .stat-value {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #CBD5E1;
+    }
+
+    .days-input {
+      width: 52px !important;
+      padding: 4px 8px !important;
+      background: var(--panel-border) !important;
+      border: 1px solid #2E3240 !important;
+      border-radius: 6px !important;
+      color: #fff !important;
+      font-family: 'DM Mono', monospace !important;
+      font-size: 13px !important;
+      text-align: center;
+    }
+
+    .days-input:focus {
+      border-color: var(--gold) !important;
+      box-shadow: none !important;
+    }
+
+    .item-count-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px; height: 22px;
+      background: #1E2230;
+      border-radius: 50%;
+      font-size: 12px;
+      font-family: 'DM Mono', monospace;
+      color: #5A5E6A;
+    }
+
+    .btn-pdf {
+      width: 100%;
+      background: var(--gold);
+      color: var(--ink);
+      border: none;
+      padding: 15px;
+      border-radius: var(--radius-md);
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-pdf:hover {
+      background: var(--gold-light);
+      transform: translateY(-1px);
+    }
+
+    .btn-pdf:active { transform: translateY(0); }
+
+    .btn-sync {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--panel-border);
+      color: #5A5E6A;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      margin-top: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-sync:hover { border-color: #4A5069; color: #94A3B8; }
+
+    /* ─── SYNC ICON SPIN ─── */
+    .sync-icon { display: inline-block; transition: transform 0.5s; }
+    .syncing .sync-icon { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── TOAST ─── */
+    #toast {
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(10px);
+      background: var(--ink-soft); color: #E2E8F0;
+      padding: 11px 22px; border-radius: 50px;
+      font-size: 13px; font-family: 'Syne', sans-serif;
+      opacity: 0; transition: opacity 0.25s, transform 0.25s; z-index: 100;
+      border: 1px solid #2C3040;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ─── EMPTY STATE ─── */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--label);
+      font-size: 13px;
+      display: none;
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .summary-panel { position: static; }
+      .page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Page Header -->
+<div class="page-header">
+  <div class="page-header-left">
+    <h1>Quote Builder</h1>
+    <input type="text" id="studio-name" class="studio-name-input" value="YCID.studio" spellcheck="false">
+  </div>
+  <div class="page-header-right" id="header-date"></div>
+</div>
+
+<!-- Main Layout -->
+<div class="layout">
+
+  <!-- Left: Editor -->
+  <div>
+    <!-- Services -->
+    <div class="card">
+      <div class="section-label">Services</div>
+      <div id="items-container"></div>
+      <button class="btn-add" onclick="addItem()">
+        <span class="btn-add-icon">+</span>
+        新增報價項目
+      </button>
+    </div>
+
+    <!-- Notes -->
+    <div class="card">
+      <div class="section-label">Notes & Terms</div>
+      <textarea id="notes" placeholder="輸入付款條款、交付說明或其他備註..."></textarea>
+    </div>
+  </div>
+
+  <!-- Right: Summary Panel -->
+  <div class="summary-panel">
+    <div class="panel-eyebrow">Est. Grand Total</div>
+    <div class="total-display" id="display-total">$0</div>
+    <div class="total-currency-label">TWD · 新台幣</div>
+
+    <div class="stat-row">
+      <span class="stat-label">項目數</span>
+      <span class="stat-value">
+        <span class="item-count-badge" id="item-count">0</span>
+      </span>
+    </div>
+
+    <div class="stat-row">
+      <span class="stat-label">預計工期</span>
+      <span class="stat-value">
+        <input type="number" id="input-total-days" value="7" class="days-input" min="1">
+        天
+      </span>
+    </div>
+
+    <div class="panel-divider"></div>
+
+    <button class="btn-pdf" onclick="printQuote()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      下載 PDF 報價單
+    </button>
+
+    <button class="btn-sync" id="sync-btn" onclick="syncFromExcel()">
+      <span class="sync-icon">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10M23 14l-4.64 4.36A9 9 0 013.51 15"/></svg>
+      </span>
+      同步雲端資料庫
+    </button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  let excelData = [];
+  const scriptURL = 'https://script.google.com/macros/s/AKfycbxlrJ9WexSFyhTvzxGQfUDSwLR58jBXFGSYXQBplnn1LJCtNTFK3dSNXm8TRYLLVNWN/exec';
+
+  // Init date display
+  document.getElementById('header-date').innerHTML =
+    `Quotation<br>${new Date().toLocaleDateString('zh-TW', { year:'numeric', month:'2-digit', day:'2-digit' })}`;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  async function syncFromExcel() {
+    const btn = document.getElementById('sync-btn');
+    btn.classList.add('syncing');
+    btn.querySelector('span:last-child').textContent = ' 同步中...';
+    try {
+      const res = await fetch(scriptURL);
+      excelData = await res.json();
+      updateAllSelectors();
+      showToast('✓ 雲端資料同步成功');
+    } catch (e) {
+      showToast('✗ 同步失敗，請檢查網路連線');
+    } finally {
+      btn.classList.remove('syncing');
+      btn.querySelector('span:last-child').textContent = ' 同步雲端資料庫';
+    }
+  }
+
+  function updateAllSelectors() {
+    document.querySelectorAll('.item-selector').forEach(select => {
+      const current = select.value;
+      select.innerHTML = '<option value="">— 請選擇服務項目 —</option>';
+      excelData.forEach((item, index) => {
+        const opt = document.createElement('option');
+        opt.value = index;
+        opt.textContent = item['項目'] || '未命名項目';
+        select.appendChild(opt);
+      });
+      select.value = current;
+    });
+  }
+
+  function addItem() {
+    const container = document.getElementById('items-container');
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = `
+      <div class="row-grid">
+        <div>
+          <div class="field-label">服務項目</div>
+          <select class="item-selector" onchange="updateRowData(this)">
+            <option value="">— 請選擇服務項目 —</option>
+          </select>
+        </div>
+        <div>
+          <div class="field-label">單價 (TWD)</div>
+          <input type="number" class="item-price" value="0" oninput="calculateAll()">
+        </div>
+      </div>
+      <div class="row-footer">
+        <div class="subtotal-display">小計：<span class="subtotal-val">$0</span></div>
+        <button class="btn-delete" onclick="removeItem(this)">移除</button>
+      </div>
+    `;
+    container.appendChild(row);
+    if (excelData.length > 0) updateAllSelectors();
+    calculateAll();
+  }
+
+  function removeItem(btn) {
+    const row = btn.closest('.item-row');
+    row.style.opacity = '0';
+    row.style.transform = 'translateY(-6px)';
+    row.style.transition = 'opacity 0.2s, transform 0.2s';
+    setTimeout(() => { row.remove(); calculateAll(); }, 200);
+  }
+
+  function updateRowData(selectEl) {
+    const idx = selectEl.value;
+    const row = selectEl.closest('.item-row');
+    if (idx !== '' && excelData[idx]) {
+      row.querySelector('.item-price').value = Number(excelData[idx]['金額']) || 0;
+    }
+    calculateAll();
+  }
+
+  function calculateAll() {
+    let total = 0;
+    const rows = document.querySelectorAll('.item-row');
+    rows.forEach(row => {
+      const p = parseFloat(row.querySelector('.item-price').value) || 0;
+      row.querySelector('.subtotal-val').textContent = '$' + p.toLocaleString('zh-TW');
+      total += p;
+    });
+    document.getElementById('display-total').textContent = '$' + total.toLocaleString('zh-TW');
+    document.getElementById('item-count').textContent = rows.length;
+  }
+
+  async function printQuote() {
+    const studioName = document.getElementById('studio-name').value;
+    const notes = document.getElementById('notes').value;
+    const totalAmount = document.getElementById('display-total').textContent;
+    const totalDays = document.getElementById('input-total-days').value;
+    const dateStr = new Date().toLocaleDateString('zh-TW');
+
+    const printArea = document.createElement('div');
+    Object.assign(printArea.style, {
+      position: 'absolute', left: '-9999px', width: '720px', padding: '56px', background: '#fff',
+      fontFamily: 'sans-serif', color: '#1e293b'
+    });
+
+    let itemsHtml = '';
+    document.querySelectorAll('.item-row').forEach(row => {
+      const name = row.querySelector('.item-selector').selectedOptions[0]?.text || '自訂項目';
+      const price = row.querySelector('.item-price').value;
+      if (name !== '— 請選擇服務項目 —') {
+        itemsHtml += `
+          <tr>
+            <td style="padding:14px 0; border-bottom:1px solid #F1F5F9; font-size:15px;">${name}</td>
+            <td style="padding:14px 0; border-bottom:1px solid #F1F5F9; text-align:right; font-weight:600; font-size:15px; font-family:monospace;">$${Number(price).toLocaleString()}</td>
+          </tr>`;
+      }
+    });
+
+    printArea.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:40px; padding-bottom:24px; border-bottom:2px solid #D4A843;">
+        <div>
+          <div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:#9CA3AF; margin-bottom:6px;">Quotation</div>
+          <h1 style="font-size:36px; font-weight:800; color:#0C0D0F; margin:0; letter-spacing:-1px;">${studioName}</h1>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:20px; color:#D4A843; font-weight:700;">報價單</div>
+          <div style="font-size:12px; color:#9CA3AF; margin-top:4px;">${dateStr}</div>
+        </div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-bottom:40px;">
+        <thead>
+          <tr>
+            <th style="font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:#9CA3AF; font-weight:600; padding-bottom:12px; border-bottom:1px solid #E4E1D8; text-align:left;">服務項目</th>
+            <th style="font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:#9CA3AF; font-weight:600; padding-bottom:12px; border-bottom:1px solid #E4E1D8; text-align:right;">金額 (TWD)</th>
+          </tr>
+        </thead>
+        <tbody>${itemsHtml || '<tr><td colspan="2" style="padding:20px 0; color:#9CA3AF; text-align:center;">尚無項目</td></tr>'}</tbody>
+      </table>
+      <div style="display:flex; justify-content:flex-end;">
+        <div style="width:260px;">
+          <div style="display:flex; justify-content:space-between; font-size:13px; color:#64748b; margin-bottom:8px;">
+            <span>預計工期</span><span style="font-weight:600;">${totalDays} 天</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; background:#F7F5F0; border-radius:12px; margin-top:12px;">
+            <span style="font-size:14px; font-weight:600;">總金額</span>
+            <span style="font-size:26px; font-weight:800; color:#D4A843; font-family:monospace;">${totalAmount}</span>
+          </div>
+        </div>
+      </div>
+      ${notes ? `
+      <div style="margin-top:48px; padding:20px 24px; background:#F7F5F0; border-radius:12px; border-left:3px solid #D4A843;">
+        <div style="font-size:10px; letter-spacing:0.15em; text-transform:uppercase; color:#9CA3AF; margin-bottom:10px;">備註 · Notes</div>
+        <p style="font-size:13px; color:#334155; white-space:pre-wrap; line-height:1.7; margin:0;">${notes}</p>
+      </div>` : ''}
+    `;
+
+    document.body.appendChild(printArea);
+    const canvas = await html2canvas(printArea, { scale: 2, useCORS: true });
+    const imgData = canvas.toDataURL('image/jpeg', 1.0);
+    const pdf = new jspdf.jsPDF('p', 'mm', 'a4');
+    const imgWidth = 190;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+    pdf.addImage(imgData, 'JPEG', 10, 10, imgWidth, imgHeight);
+    pdf.save(`Quotation_${studioName}_${dateStr.replace(/\//g, '-')}.pdf`);
+    document.body.removeChild(printArea);
+  }
+
+  // Init
+  syncFromExcel();
+  addItem();
+</script>
+</body>
+</html>
